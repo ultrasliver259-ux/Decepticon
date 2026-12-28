@@ -375,7 +375,11 @@ mod tests {
         let web = fetch_one(root.path(), catalog::get("excalibur").unwrap(), &git);
         assert_eq!(web["present"], false);
         assert!(!record.exists());
-        let shannon = fetch_one(root.path(), catalog::get("shannon").unwrap(), &git);
+        let shannon = fetch_one(
+            &root.path().canonicalize().unwrap(),
+            catalog::get("shannon").unwrap(),
+            &git,
+        );
         assert_eq!(shannon["present"], true);
         assert_eq!(shannon["slug"], "shannon");
         let arguments = fs::read_to_string(record).unwrap();
