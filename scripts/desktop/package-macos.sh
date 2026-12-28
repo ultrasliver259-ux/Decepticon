@@ -30,11 +30,6 @@ if [[ $compiler != *apple-darwin* ]]; then
 fi
 
 node=$(command -v node)
-npm_cli=$(node -p "require('path').resolve(require('path').dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js')")
-if [[ ! -f $npm_cli ]]; then
-    printf 'The Node.js installation must include npm-cli.js.\n' >&2
-    exit 1
-fi
 
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/decepticon-package.XXXXXX")
 cleanup() {
@@ -73,14 +68,15 @@ PY
 
 tauri_js=$repository/node_modules/@tauri-apps/cli/tauri.js
 if [[ ! -f $tauri_js ]]; then
-    "$node" "$npm_cli" ci --ignore-scripts --no-audit --no-fund
+    npm ci --ignore-scripts --no-audit --no-fund
 fi
 
 cd "$repository/clients/desktop"
 find "$repository/clients/desktop/src-tauri/src" -type f -name '*.rs' -exec touch {} +
 "$node" "$repository/node_modules/typescript/bin/tsc" --noEmit
 "$node" "$repository/node_modules/vite/bin/vite.js" build
-"$node" "$tauri_js" build --bundles app --config "$overlay" -- --locked
+CARGO_TARGET_DIR="$repository/clients/desktop/src-tauri/target" \
+    "$node" "$tauri_js" build --bundles app --config "$overlay" -- --locked
 
 app_bundle="$repository/clients/desktop/src-tauri/target/release/bundle/macos/Decepticon OSS Desktop.app"
 bundled_server="$app_bundle/Contents/Resources/work_server"
